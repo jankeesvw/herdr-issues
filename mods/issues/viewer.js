@@ -4,8 +4,8 @@ import { exec, theme, openOverlay, closeOverlay, setShared, window } from "herdr
 import { icons, icon, avatarPath, loadAvatar } from "./icons.js";
 import { blocks, picture, failed, loadPicture } from "./pictures.js";
 
-export const FIELDS = "number,title,body,author,state,stateReason,labels,assignees,createdAt,updatedAt,comments,url";
-const DETAIL = `${FIELDS},milestone,closedByPullRequestsReferences,reactionGroups`;
+export const FIELDS = "number,title,body,author,state,stateReason,labels,assignees,milestone,createdAt,updatedAt,comments,url";
+const DETAIL = `${FIELDS},closedByPullRequestsReferences,reactionGroups`;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ISSUE_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:issues|pull)\/(\d+)(?:[/?#].*)?$/;
 // GitHub's own state colors, the same in every theme so they read as GitHub's.

@@ -10,7 +10,7 @@ A side panel beside Files and Changes that lists the GitHub issues of the reposi
 - **The panel**, in the side panel column (368px by default) as a card: 10px radius, 1px `border`, `background`.
   - A 42px header: a green (`ansi2`) circle-dot icon, "Issues" semibold, the repository (`owner/name`, 11px, `dim`, truncated, right-aligned) and a bordered "Refresh" button with a round arrow icon, or a spinner and "Syncing".
   - A filter area: a text field ("Filter issues") with a sort button ("Newest ▼"); below it two segmented controls, "Open 177 | Closed 100" on the left and "All | Mine" on the right.
-  - The list: rows of `#number` (40px wide, `dim`) and the title (wrapping). When the focused terminal mentions issues, an "In this terminal" heading comes first with those rows (closed ones with a purple `ansi5` number), then a heading for the list below.
+  - The list: rows of `#number` (40px wide, `dim`) and the title (wrapping), with the issue's labels below the title as GitHub-style chips on a wrapping line, and after them its milestone (a 12px signpost icon and the title, 12px `muted`, truncated). When the focused terminal mentions issues, an "In this terminal" heading comes first with those rows (closed ones with a purple `ansi5` number), then a heading for the list below.
   - Before any repository has been seen: a centered circle-dot icon, "No repository yet" and "Focus a terminal inside a GitHub repository and its issues show up here."
 - **The issue dialog**, 86% by 90% of the window, drawn after github.com's issue page:
   - A top bar: the repository, a Back button after following a link, an error if the last action failed, a spinner while refreshing or saving, and Refresh, Copy, Open on GitHub and close buttons.
@@ -26,10 +26,10 @@ A side panel beside Files and Changes that lists the GitHub issues of the reposi
 - A repository's issues show at once from the cache. The first time, and every 6 hours, the panel fetches all open issues (up to 300) and the 100 most recently closed, in full. Every 30 seconds in between it fetches only issues updated since the last sync (`--search updated:>=…`, two minutes of overlap), in either state, and merges them. Refresh syncs now.
 - While the panel isn't the shown side panel, it doesn't sync or read terminals; showing it syncs at once.
 - Every 3 seconds it reads the focused terminal (`hc read --lines 300`) for `#123` and links to the repository's issues or pull requests, newest line first and each line left to right, up to 8. Numbers that aren't open issues are looked up once (`gh issue view`) and remembered, including ones that don't exist. A remote terminal (addressed `machine/t1`) isn't read: doing that every few seconds made typing in it lag.
-- Filtering matches `#number` and title. Mine keeps issues assigned to the `gh` user. The counts on Open and Closed are of the cache.
+- Filtering matches `#number`, title, label names and the milestone's title. Mine keeps issues assigned to the `gh` user. The counts on Open and Closed are of the cache.
 - Clicking a row opens the dialog with the cached issue, which shows at once and refreshes behind it.
 - In the dialog, `#123` and `owner/repo#123` outside code are links: issue and pull request links open in the dialog, with Back; other links open in the browser.
-- Opening an issue loads it in full (`gh issue view` with milestone, linked pull requests and reactions) and its timeline (`gh api --paginate --slurp repos/…/issues/N/timeline`); label changes by one person within a minute are one line, and project and subscription events are left out. Avatars are downloaded once (`curl` from the timeline's `avatar_url`, else `github.com/<login>.png`) into `data/issues/avatars/`; bots without one get an initial.
+- Opening an issue loads it in full (`gh issue view` with linked pull requests and reactions) and its timeline (`gh api --paginate --slurp repos/…/issues/N/timeline`); label changes by one person within a minute are one line, and project and subscription events are left out. Avatars are downloaded once (`curl` from the timeline's `avatar_url`, else `github.com/<login>.png`) into `data/issues/avatars/`; bots without one get an initial.
 - Images in a body or comment (`![alt](url)`, `<img src width>`, outside code) are cut out of the markdown, which draws none, and drawn between its runs: downloaded once into `data/issues/images/`, measured from the file's header (PNG, JPEG, GIF, WebP, SVG), at their width attribute or own width but never wider than the thread column. github.com URLs (private repositories' attachments) go with the `gh` token, piped to `curl -H @-` and dropped by curl on the redirect to GitHub's storage host. Clicking one opens the file.
 - Copy (in the issue's top bar, or right-clicking a row in the panel) opens the copy menu; picking a line writes it to the clipboard (`cx.write_to_clipboard`) and shows a "Copied" toast.
 - Comment posts the box (also Ctrl+Enter); Preview renders it. Close and Reopen take the box's text along as a comment. Edit lists the repository's labels with a check on the issue's; clicking one adds or removes it at once. Every change runs `gh issue …`, reloads the issue and tells the panel through shared state, which fetches that one issue so the list is current.
@@ -51,15 +51,17 @@ A side panel beside Files and Changes that lists the GitHub issues of the reposi
 - Saving a mod file reloads it; a dialog that was loading at that moment shows "interrupted". Reopen it.
 - Herdr doesn't dock a symlinked mod from `mod.json`; `place` is `none` and the layout places it.
 - `init`'s first argument isn't the overlay's props: read them with `props()`.
-- The cache file holds full issues (bodies and comments) and is around 1 MB for 400 issues. A cache without `version: 2` starts with a full fetch.
+- The cache file holds full issues (bodies and comments) and is around 1 MB for 400 issues. A cache without `version: 3` starts with a full fetch.
 - GitHub search can lag a few seconds behind a change, which the two minute overlap covers; the dialog's own changes don't wait for it.
 - Pull requests open in the dialog read-only: no comment box, labels or state buttons.
+- A row under "In this terminal" takes its labels and milestone from the cache: a mentioned issue the cache doesn't hold shows its number and title alone.
 
 ## Done when
 
 - `herdr-app check ~/.config/herdr-app/mods/issues` passes.
 - The tab bar shows Files, Changes and Issues; Issues opens and closes the panel, and switching spaces restores it.
 - In a terminal inside a GitHub repository, the panel lists its open issues; Closed, Mine, the filter and each sort order change the list.
+- An issue with labels or a milestone shows them under its title; a label's or a milestone's name in the filter keeps the issues that carry it.
 - `echo "#12"` in that terminal puts #12 under "In this terminal" within 3 seconds.
 - A row opens the dialog at once; a `#number` link in the body opens that issue with Back.
 - A comment, a label change, close and reopen show on github.com and in the panel's list.

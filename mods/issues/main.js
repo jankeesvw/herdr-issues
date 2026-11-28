@@ -2,7 +2,7 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces, panes, focused, exec, hc, run, layout, theme, openOverlay, closeOverlay, notify, props, appHome, shared, setShared } from "herdr";
 import * as fs from "fs/promises";
-import { Viewer, FIELDS, copyMenu } from "./viewer.js";
+import { Viewer, FIELDS, copyMenu, labelChip } from "./viewer.js";
 import { icons, icon } from "./icons.js";
 
 // Where the focused pane is, as the Changes panel finds it. A focused mod pane
@@ -20,7 +20,7 @@ const CLOSED = 100;               // and the most recently closed ones
 const SYNC = 30000;               // how often the changes since the last sync are fetched
 const RESYNC = 6 * 3600 * 1000;   // a full fetch now and then catches what search misses (deleted, transferred)
 const MENTIONS = 8;
-const VERSION = 2;                // a cache from another version starts with a full fetch
+const VERSION = 3;                // a cache from another version starts with a full fetch
 const folder = () => `${appHome()}/data/issues`;
 const file = (repo) => `${folder()}/repo-${repo.replace("/", "__")}.json`;
 
@@ -278,16 +278,25 @@ export default class Issues extends View {
     const q = this.query.trim().toLowerCase();
     return this.issues().filter((i) => i.state === this.state
       && (!this.mine || i.assignees.some((a) => a.login === this.me))
-      && (!q || `#${i.number} ${i.title}`.toLowerCase().includes(q))).sort(SORTS[sort()].by);
+      && (!q || `#${i.number} ${i.title} ${i.labels.map((l) => l.name).join(" ")} ${i.milestone?.title ?? ""}`.toLowerCase().includes(q))).sort(SORTS[sort()].by);
   }
 
   row(i, t, where = "issue") {
     const closed = i.state && i.state !== "OPEN";
+    // A mentioned issue is known by number, title and state: the rest comes from the list's copy, when it has one.
+    const full = i.labels ? i : this.issues().find((x) => x.number === i.number);
+    const labels = full?.labels ?? [], milestone = full?.milestone?.title;
     return h_flex().id(`${where}-${i.number}`).flex_none().px(10).py(6).gap(8).items_start().rounded(7).cursor_pointer()
       .hover((s) => s.bg(t.hover)).on_click(() => this.open(i.number))
       .on_mouse_down("right", () => copyMenu({ repo: this.repo, number: i.number, title: i.title, url: i.url }, "pointer"))
       .child(div().flex_none().w(40).text_color(closed ? t.ansi5 : t.dim).child(`#${i.number}`))
-      .child(div().flex_1().min_w(0).text_color(closed && where !== "issue" ? t.muted : t.foreground).child(i.title));
+      .child(v_flex().flex_1().min_w(0).gap(5)
+        .child(div().text_color(closed && where !== "issue" ? t.muted : t.foreground).child(i.title))
+        .when(labels.length > 0 || Boolean(milestone), (e) => e.child(h_flex().gap(4).items_center().flex_wrap()
+          .children(labels.map((l) => labelChip(l, t)))
+          .when(Boolean(milestone), (e) => e.child(h_flex().h(20).max_w_full().gap(4).items_center().text_size(12).text_color(t.muted)
+            .child(div().size(12).flex_none().when(this.icons, (e) => e.child(svg(icon("milestone")).size(12))))
+            .child(div().min_w(0).truncate().child(milestone)))))));
   }
 
   heading(label, t) {
